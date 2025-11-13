@@ -1,0 +1,52 @@
+#by default --rm -d is run in docker compose
+#docker adds all thoses services ( container ) to the same network.
+version: '3.8'
+services:
+  #every container configuration
+  mongodb:
+    image: 'mongo' #name of image, could be an url
+    #anonymous volumes
+    #bind mounts also can be specified here
+    volumes:
+      - data:/data/data
+    container_name: mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: max
+      MONGO_INITDB_ROOT_PASSWORD: secret
+  backend:
+    #paths to the docker file to create image
+    build: './backend'
+    # build:
+    #   context: ./backend
+    #   dockerfile: Dockerfile
+    #   args:
+    #     some-arg: 1
+
+    #exposed port ( the one i want to access)/internal port
+    ports:
+      - '80:80'
+    #relative path ( relative is path from this file to the other file)
+    volumes:
+      - logs:/app/logs
+      - ./backend:/app
+      - /app/node_modules
+    env_file:
+      - ./env/backend.env
+    depends_on: 
+      - mongodb
+  frontend:
+    build: './frontend'
+    ports: 
+      - '3000:3000'
+    volumes:
+      - ./frontend/src:/app/src
+    #for -it mode
+    stdin_open: true
+    tty: true
+    depends_on:
+      - backend
+
+#named volumes
+volumes:
+  data:
+  logs:
